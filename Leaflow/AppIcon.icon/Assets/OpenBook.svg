@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bookPaper" x1="168" y1="500" x2="856" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FAFFFD"/>
+      <stop offset="0.34" stop-color="#F2FBF7"/>
+      <stop offset="0.48" stop-color="#CFE7DE"/>
+      <stop offset="0.50" stop-color="#E7F6F0"/>
+      <stop offset="0.54" stop-color="#D7ECE4"/>
+      <stop offset="0.78" stop-color="#EFFAF5"/>
+      <stop offset="1" stop-color="#E1F3EC"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bookPaper)" d="
+    M 512 302
+    C 444 232, 330 206, 232 230
+    C 188 240, 168 272, 168 322
+    L 168 666
+    C 168 712, 194 734, 240 724
+    C 336 702, 434 720, 496 774
+    C 506 783, 518 783, 528 774
+    C 590 720, 688 702, 784 724
+    C 830 734, 856 712, 856 666
+    L 856 322
+    C 856 272, 836 240, 792 230
+    C 694 206, 580 232, 512 302
+    Z
+  "/>
+</svg>

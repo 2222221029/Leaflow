@@ -1,0 +1,42 @@
+# macOS / Editors / Local environments
+.DS_Store
+.vscode/
+.claude/
+.venv/
+*.swp
+*.swo
+
+# Apple signing & local config (DO NOT COMMIT)
+*.p12
+*.pfx
+*.cer
+*.crt
+*.key
+*.pem
+*.p8
+*.mobileprovision
+ExportOptions.plist
+Local.xcconfig
+
+# Swift package caches
+.spm-cache/
+.swiftpm/
+build.log
+Package
+
+# Xcode user data
+*.xcuserdatad/
+*.xcworkspace/xcuserdata/
+xcuserdata/
+
+# Local build, XCFramework, and IPA outputs
+build/
+dist/
+target/
+.gradle/
+.kotlin/
+.ninja_log
+.ninja_deps
+DerivedData/
+*.xcarchive/
+*.ipa

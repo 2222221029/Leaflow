@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="530" viewBox="0 0 1120 530" role="img" aria-label="Leaflow System Architecture">
+  <defs>
+    <linearGradient id="topGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14B8A6" stop-opacity="0.09"/>
+      <stop offset="0.5" stop-color="#0EA5E9" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0.06"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5B21B6"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1120" height="530" rx="24" fill="#F8FAFC"/>
+  <rect width="1120" height="530" rx="24" fill="url(#topGlow)"/>
+  <rect x="1" y="1" width="1118" height="528" rx="23" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Layer 1: Native Swift 6 Client -->
+  <rect x="32" y="28" width="760" height="174" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="48" y="44" width="10" height="10" rx="5" fill="#0D9488"/>
+  <text x="68" y="53" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700">Native Apple Client Layer</text>
+  <text x="275" y="53" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500">Swift 6.0 · SwiftUI · UIKit · iOS / iPadOS 26+</text>
+
+  <!-- 4 feature bento sub-cards -->
+  <rect x="48" y="70" width="174" height="54" rx="12" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <text x="135" y="94" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">Reader &amp; Manga</text>
+  <text x="135" y="112" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle">TXT · EPUB · PDF · Curl</text>
+
+  <rect x="234" y="70" width="174" height="54" rx="12" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <text x="321" y="94" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">Theme Studio</text>
+  <text x="321" y="112" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle">Title Designer · 9-Slice</text>
+
+  <rect x="420" y="70" width="174" height="54" rx="12" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <text x="507" y="94" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">Audio &amp; TTS</text>
+  <text x="507" y="112" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle">System · HTTP TTS · Cache</text>
+
+  <rect x="606" y="70" width="170" height="54" rx="12" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <text x="691" y="94" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">Local-First Sync</text>
+  <text x="691" y="112" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle">SQLite · iCloud · WebDAV</text>
+
+  <!-- Host & MCP bar inside client -->
+  <rect x="48" y="138" width="468" height="48" rx="12" fill="#F0FDFA" stroke="#99F6E4"/>
+  <text x="282" y="160" fill="#0D9488" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">LegadoCoreEngineHost · PlatformIOHost · WebView Verification</text>
+  <text x="282" y="176" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" text-anchor="middle">Async Swift Concurrency Coordinator · Cookie &amp; Login Persistence</text>
+
+  <rect x="528" y="138" width="248" height="48" rx="12" fill="#F5F3FF" stroke="#DDD6FE"/>
+  <text x="652" y="160" fill="#5B21B6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">Built-in HTTP MCP Server</text>
+  <text x="652" y="176" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" text-anchor="middle">BookSource CRUD · Live Debug · Docs</text>
+
+  <!-- Side Card: LAN AI Clients -->
+  <rect x="852" y="48" width="236" height="138" rx="18" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.5"/>
+  <text x="970" y="84" fill="#5B21B6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle">LAN AI Clients</text>
+  <text x="970" y="106" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle">Claude · Cursor · Codex</text>
+  <rect x="878" y="124" width="184" height="40" rx="10" fill="#FFFFFF" stroke="#DDD6FE"/>
+  <text x="970" y="148" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle">AI-Assisted Rule Authoring</text>
+
+  <!-- Dashed arrow LAN AI <-> MCP Server -->
+  <line x1="850" y1="162" x2="782" y2="162" stroke="#5B21B6" stroke-width="2" stroke-dasharray="5,4" marker-start="url(#arrowPurple)" marker-end="url(#arrowPurple)"/>
+  <text x="822" y="152" fill="#5B21B6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle">MCP</text>
+
+  <!-- Vertical arrow Layer 1 <-> Layer 2 -->
+  <line x1="412" y1="204" x2="412" y2="236" stroke="#0D9488" stroke-width="2.2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="498" y="224" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600">Zero-Copy C / ObjC Calls</text>
+
+  <!-- Layer 2: Bridge -->
+  <rect x="32" y="242" width="1056" height="72" rx="16" fill="#ECFEFF" stroke="#67E8F9" stroke-width="1.5"/>
+  <text x="560" y="272" fill="#0E7490" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle">LegadoCoreEngine.xcframework — ObjC++ JNI Bridge</text>
+  <text x="560" y="294" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle">LegadoEngine.h / LegadoEngine.mm · Bidirectional JNI Invocation · Embedded jimage + legado-core-all.jar</text>
+
+  <!-- Vertical arrow Layer 2 <-> Layer 3 -->
+  <line x1="560" y1="316" x2="560" y2="348" stroke="#0D9488" stroke-width="2.2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="646" y="336" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600">In-Process JNI Runtime</text>
+
+  <!-- Layer 3: Embedded OpenJDK Mobile + LegadoJvmEngine -->
+  <rect x="32" y="354" width="1056" height="148" rx="18" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+  <rect x="52" y="372" width="10" height="10" rx="5" fill="#0284C7"/>
+  <text x="72" y="381" fill="#0F172A" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700">Embedded OpenJDK Mobile (Zero VM) + LegadoJvmEngine</text>
+  <text x="562" y="381" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500">13-Module Custom jimage · libffi · Static JVM Linked Inside App Process</text>
+
+  <!-- Engine Pills Row -->
+  <rect x="52" y="400" width="136" height="40" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="120" y="424" fill="#1E40AF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle">Legado Core</text>
+
+  <rect x="198" y="400" width="136" height="40" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="266" y="424" fill="#1E40AF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle">Rhino JS 1.8</text>
+
+  <rect x="344" y="400" width="136" height="40" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="412" y="424" fill="#1E40AF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle">OkHttp 5.3</text>
+
+  <rect x="490" y="400" width="136" height="40" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="558" y="424" fill="#1E40AF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle">Jsoup &amp; XPath</text>
+
+  <rect x="636" y="400" width="136" height="40" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="704" y="424" fill="#1E40AF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle">JsonPath &amp; Gson</text>
+
+  <rect x="782" y="400" width="140" height="40" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="852" y="424" fill="#1E40AF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle">Hutool Crypto</text>
+
+  <rect x="932" y="400" width="136" height="40" rx="10" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="1000" y="424" fill="#1E40AF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle">BouncyCastle</text>
+
+  <text x="560" y="476" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle">Verbatim upstream Legado rule execution · Native Java/Kotlin crypto (SM2/SM3/SM4/AES/RSA) · Full AnalyzeRule / WebBook parity</text>
+</svg>
