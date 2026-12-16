@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: legado-core-engine-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   build-engine:
     name: Build LegadoCoreEngine on macOS Intel
