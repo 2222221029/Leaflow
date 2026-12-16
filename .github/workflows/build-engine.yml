@@ -16,11 +16,18 @@ concurrency:
 jobs:
   build-engine:
     name: Build LegadoCoreEngine on macOS Intel
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 350
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Select Xcode 26.3
+        run: |
+          set -eux
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -version
+          swift --version
 
       - name: Runner info and free disk space
         run: |
@@ -33,12 +40,10 @@ jobs:
           ls -ld /Applications/Xcode*.app
           # Remove non-default Xcode versions to free disk for the OpenJDK builds.
           for app in \
+            /Applications/Xcode_16.4.app /Applications/Xcode_16.4.0.app \
             /Applications/Xcode_26.0.1.app /Applications/Xcode_26.0.app \
             /Applications/Xcode_26.1.1.app /Applications/Xcode_26.1.app \
-            /Applications/Xcode_26.2.app /Applications/Xcode_26.2.0.app \
-            /Applications/Xcode_26.3.app /Applications/Xcode_26.3.0.app \
-            /Applications/Xcode_26.4.1.app /Applications/Xcode_26.4.app \
-            /Applications/Xcode_26.5.app /Applications/Xcode_26.5.0.app; do
+            /Applications/Xcode_26.2.app /Applications/Xcode_26.2.0.app; do
             if [ -d "$app" ] && [ ! -L "$app" ]; then sudo rm -rf "$app" || true; fi
           done
           sudo rm -rf "$HOME/Library/Developer/Xcode/DerivedData" "$HOME/Library/Developer/CoreSimulator/Caches" || true
