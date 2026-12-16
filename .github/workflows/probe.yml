@@ -1,0 +1,12 @@
+name: Runner probe
+on:
+  push:
+    branches:
+      - build/engine-xcframework
+    paths:
+      - '.github/workflows/probe.yml'
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: uname -a && echo probe-ok
