@@ -193,6 +193,7 @@ ALLOWED_LEAFLOW_SEAMS = {
     "LegadoJvmEngine/src/legado-core/kotlin/io/legado/app/utils/FileExtensions.kt",
     "LegadoJvmEngine/src/legado-core/kotlin/io/legado/app/utils/FileUtils.kt",
     "LegadoJvmEngine/src/legado-core/kotlin/io/legado/app/utils/FlowExtensions.kt",
+    "LegadoJvmEngine/src/legado-core/kotlin/io/legado/app/utils/HtmlFormatter.kt",
     "LegadoJvmEngine/src/legado-core/kotlin/io/legado/app/utils/ImageUtils.kt",
     "LegadoJvmEngine/src/legado-core/kotlin/io/legado/app/utils/InfoMap.kt",
     "LegadoJvmEngine/src/legado-core/kotlin/io/legado/app/utils/NetworkUtils.kt",

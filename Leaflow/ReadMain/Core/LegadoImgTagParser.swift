@@ -556,21 +556,24 @@ nonisolated enum LegadoImgTagParser {
     // MARK: - Render-Time Bubble Derivation (In-Memory Only)
 
     /// Derives in-memory `(displayText, comments)` from verbatim upstream chapter content right before rendering.
+    /// - Native `<comment count="N" [text="..."] onClick="..."/>` tags are first normalized into self-contained
+    ///   clickable SVG `<img>` tags (`style=TEXT` + URL-option `click`) so the existing extraction path applies.
     /// - Interactive `<img>` tags (those with `click` option or `onclick`) are replaced with `\u{200B}`
     ///   and emitted into `comments`.
     /// - Non-clickable `data:image/svg+xml` cards recognized by `CommentPresentationClassifier` (e.g. 作家说)
     ///   are likewise extracted so they can render as native cards when enabled.
     /// - Regular inline `<img>` tags remain untouched verbatim in `displayText`.
     static func extractRenderComments(from verbatimContent: String) -> (displayText: String, comments: [ParagraphComment]) {
-        guard verbatimContent.localizedCaseInsensitiveContains("<img") else {
-            return (verbatimContent, [])
+        let normalizedContent = normalizedCommentBubbleContent(verbatimContent)
+        guard normalizedContent.localizedCaseInsensitiveContains("<img") else {
+            return (normalizedContent, [])
         }
-        let tags = scanImgTags(in: verbatimContent)
-        guard !tags.isEmpty else { return (verbatimContent, []) }
+        let tags = scanImgTags(in: normalizedContent)
+        guard !tags.isEmpty else { return (normalizedContent, []) }
 
-        let nsContent = verbatimContent as NSString
+        let nsContent = normalizedContent as NSString
         var output = String()
-        output.reserveCapacity(verbatimContent.count)
+        output.reserveCapacity(normalizedContent.count)
         var comments: [ParagraphComment] = []
         var cursorUTF16 = 0
 
@@ -614,12 +617,286 @@ nonisolated enum LegadoImgTagParser {
         }
 
         if comments.isEmpty {
-            return (verbatimContent, [])
+            return (normalizedContent, [])
         }
         if cursorUTF16 < nsContent.length {
             output.append(nsContent.substring(from: cursorUTF16))
         }
         return (output, comments)
+    }
+
+    // MARK: - Native `<comment>` Paragraph Bubbles
+
+    private struct RawCommentBubbleTag {
+        let range: NSRange
+        let countText: String
+        let clickScript: String?
+    }
+
+    private static let inlineCountTextRegex = try! NSRegularExpression(
+        pattern: #"^(?:\d{1,5}\+?|\d+(?:\.\d+)?[kKwW万]\+?)$"#
+    )
+    private static let commentOnClickAttributeRegex = try! NSRegularExpression(
+        pattern: #"(?i)\bonclick\s*=\s*(?:"([^"]*)"|'([^']*)')"#
+    )
+    private static let commentCountAttributeRegex = try! NSRegularExpression(
+        pattern: #"(?i)\bcount\s*=\s*(?:"([^"]*)"|'([^']*)')"#
+    )
+
+    /// Converts Legado native `<comment count="N" [text="..."] onClick="..." />` tags into
+    /// self-contained SVG `<img>` tags carrying a `style=TEXT` / `click` URL-option suffix.
+    /// Downstream the existing `<img>` extraction, classifier and bubble renderer then treat
+    /// them exactly like classic paragraph-comment bubbles.
+    private static func normalizedCommentBubbleContent(_ content: String) -> String {
+        guard content.localizedCaseInsensitiveContains("<comment") else { return content }
+        let tags = scanRawCommentBubbleTags(in: content)
+        guard !tags.isEmpty else { return content }
+
+        let nsContent = content as NSString
+        var output = String()
+        output.reserveCapacity(content.count + tags.count * 320)
+        var cursor = 0
+        for tag in tags {
+            if tag.range.location > cursor {
+                output.append(nsContent.substring(with: NSRange(location: cursor, length: tag.range.location - cursor)))
+            }
+            if let imgTag = makeCommentBubbleImageTag(countText: tag.countText, clickScript: tag.clickScript) {
+                output.append(imgTag)
+            }
+            cursor = tag.range.location + tag.range.length
+        }
+        if cursor < nsContent.length {
+            output.append(nsContent.substring(from: cursor))
+        }
+        return output
+    }
+
+    private static func scanRawCommentBubbleTags(in content: String) -> [RawCommentBubbleTag] {
+        let ns = content as NSString
+        let length = ns.length
+        guard length > 8 else { return [] }
+        var results: [RawCommentBubbleTag] = []
+        var searchLocation = 0
+
+        while searchLocation < length {
+            let searchRange = NSRange(location: searchLocation, length: length - searchLocation)
+            let found = ns.range(of: "<comment", options: [.caseInsensitive], range: searchRange)
+            guard found.location != NSNotFound else { break }
+            let nameEnd = found.location + found.length
+            guard nameEnd < length else { break }
+            let next = ns.character(at: nameEnd)
+            guard isRawTagWhitespace(next) || next == 0x2F || next == 0x3E else {
+                searchLocation = nameEnd
+                continue
+            }
+
+            // Anchor on the trailing onClick attribute first. This stays reliable even when an
+            // earlier `text="..."` attribute contains unescaped quotes or `>` after HTML unescape.
+            // Never scan past the next tag boundary or self-closing marker.
+            var windowEnd = min(length, nameEnd + 8192)
+            let stopRange = NSRange(location: nameEnd, length: windowEnd - nameEnd)
+            let nextTagOpen = ns.range(of: "<", options: [], range: stopRange)
+            if nextTagOpen.location != NSNotFound {
+                windowEnd = min(windowEnd, nextTagOpen.location)
+            }
+            let nextSelfClose = ns.range(of: "/>", options: [], range: NSRange(location: nameEnd, length: windowEnd - nameEnd))
+            if nextSelfClose.location != NSNotFound {
+                windowEnd = min(windowEnd, nextSelfClose.location + nextSelfClose.length)
+            }
+            if let anchored = scanAnchoredCommentBubble(
+                ns: ns,
+                content: content,
+                tagStart: found.location,
+                nameEnd: nameEnd,
+                length: length,
+                windowEnd: windowEnd
+            ) {
+                results.append(anchored)
+                searchLocation = anchored.range.location + anchored.range.length
+                continue
+            }
+
+            // Fallback: structural attribute parser for well-formed tags without onClick.
+            var cursor = nameEnd
+            var attributes: [String: String] = [:]
+            var startTagEnd = -1
+            var selfClosing = false
+
+            while cursor < length {
+                while cursor < length && isRawTagWhitespace(ns.character(at: cursor)) { cursor += 1 }
+                guard cursor < length else { break }
+                let ch = ns.character(at: cursor)
+                if ch == 0x3E { // ">"
+                    startTagEnd = cursor + 1
+                    break
+                }
+                if ch == 0x2F { // "/"
+                    if cursor + 1 < length && ns.character(at: cursor + 1) == 0x3E {
+                        startTagEnd = cursor + 2
+                        selfClosing = true
+                        break
+                    }
+                    cursor += 1
+                    continue
+                }
+                if ch == 0x22 || ch == 0x27 { // stray quote (tolerate unescaped entities in `text`)
+                    cursor += 1
+                    continue
+                }
+
+                let nameStart = cursor
+                while cursor < length {
+                    let c = ns.character(at: cursor)
+                    if isRawTagWhitespace(c) || c == 0x3D || c == 0x3E || c == 0x2F || c == 0x22 || c == 0x27 { break }
+                    cursor += 1
+                }
+                guard cursor > nameStart else {
+                    cursor += 1
+                    continue
+                }
+                let name = ns.substring(with: NSRange(location: nameStart, length: cursor - nameStart)).lowercased()
+
+                while cursor < length && isRawTagWhitespace(ns.character(at: cursor)) { cursor += 1 }
+                var value = ""
+                if cursor < length && ns.character(at: cursor) == 0x3D { // "="
+                    cursor += 1
+                    while cursor < length && isRawTagWhitespace(ns.character(at: cursor)) { cursor += 1 }
+                    if cursor < length {
+                        let quote = ns.character(at: cursor)
+                        if quote == 0x22 || quote == 0x27 {
+                            cursor += 1
+                            let valueStart = cursor
+                            while cursor < length && ns.character(at: cursor) != quote { cursor += 1 }
+                            value = ns.substring(with: NSRange(location: valueStart, length: cursor - valueStart))
+                            if cursor < length { cursor += 1 }
+                        } else {
+                            let valueStart = cursor
+                            while cursor < length {
+                                let c = ns.character(at: cursor)
+                                if isRawTagWhitespace(c) || c == 0x3E { break }
+                                cursor += 1
+                            }
+                            value = ns.substring(with: NSRange(location: valueStart, length: cursor - valueStart))
+                        }
+                    }
+                }
+                if !name.isEmpty {
+                    attributes[name] = value
+                }
+            }
+
+            guard startTagEnd > 0 else { break }
+            var fullEnd = startTagEnd
+            if !selfClosing {
+                let closingRange = NSRange(location: startTagEnd, length: length - startTagEnd)
+                let closing = ns.range(of: "</comment>", options: [.caseInsensitive], range: closingRange)
+                if closing.location != NSNotFound {
+                    fullEnd = closing.location + closing.length
+                }
+            }
+            results.append(RawCommentBubbleTag(
+                range: NSRange(location: found.location, length: fullEnd - found.location),
+                countText: attributes["count"] ?? "",
+                clickScript: attributes["onclick"]
+            ))
+            searchLocation = fullEnd
+        }
+        return results
+    }
+
+    private static func scanAnchoredCommentBubble(
+        ns: NSString,
+        content: String,
+        tagStart: Int,
+        nameEnd: Int,
+        length: Int,
+        windowEnd: Int
+    ) -> RawCommentBubbleTag? {
+        var searchLocation = nameEnd
+        while searchLocation < windowEnd {
+            let searchRange = NSRange(location: searchLocation, length: windowEnd - searchLocation)
+            guard let match = commentOnClickAttributeRegex.firstMatch(in: content, options: [], range: searchRange) else {
+                return nil
+            }
+            let matchEnd = match.range.location + match.range.length
+            var cursor = matchEnd
+            while cursor < length && isRawTagWhitespace(ns.character(at: cursor)) { cursor += 1 }
+            var fullEnd = -1
+            if cursor < length {
+                if ns.character(at: cursor) == 0x3E { // ">"
+                    fullEnd = cursor + 1
+                } else if ns.character(at: cursor) == 0x2F,
+                          cursor + 1 < length,
+                          ns.character(at: cursor + 1) == 0x3E { // "/>"
+                    fullEnd = cursor + 2
+                }
+            }
+            if fullEnd > 0, let click = capturedGroupText(match, in: ns) {
+                let countRange = NSRange(location: nameEnd, length: fullEnd - nameEnd)
+                let countMatch = commentCountAttributeRegex.firstMatch(in: content, options: [], range: countRange)
+                let countText = countMatch.flatMap { capturedGroupText($0, in: ns) } ?? ""
+                return RawCommentBubbleTag(
+                    range: NSRange(location: tagStart, length: fullEnd - tagStart),
+                    countText: countText,
+                    clickScript: click
+                )
+            }
+            searchLocation = max(matchEnd, searchLocation + 1)
+        }
+        return nil
+    }
+
+    private static func capturedGroupText(_ match: NSTextCheckingResult, in ns: NSString) -> String? {
+        guard match.numberOfRanges > 1 else { return nil }
+        for index in 1..<match.numberOfRanges {
+            let range = match.range(at: index)
+            if range.location != NSNotFound {
+                return ns.substring(with: range)
+            }
+        }
+        return nil
+    }
+
+    private static func isRawTagWhitespace(_ value: UInt16) -> Bool {
+        value == 0x20 || value == 0x09 || value == 0x0A || value == 0x0D || value == 0x0C
+    }
+
+    private static func makeCommentBubbleImageTag(countText: String, clickScript: String?) -> String? {
+        guard let normalizedCount = normalizedCommentCountText(countText) else { return nil }
+        guard let rawClick = clickScript?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !rawClick.isEmpty else { return nil }
+        let click = decodeHtmlEntities(rawClick)
+        guard !click.isEmpty else { return nil }
+        let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"150\" viewBox=\"0 0 200 150\"><text x=\"100\" y=\"104\" font-family=\"sans-serif\" font-size=\"96\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"#000000\">" + normalizedCount + "</text></svg>"
+        let dataURL = "data:image/svg+xml;base64," + Data(svg.utf8).base64EncodedString()
+
+        let option: [String: Any] = ["style": "TEXT", "click": click]
+        guard let optionData = try? JSONSerialization.data(withJSONObject: option, options: [.withoutEscapingSlashes]),
+              let optionJSON = String(data: optionData, encoding: .utf8) else {
+            return nil
+        }
+        return "<img src=\"" + dataURL + "," + optionJSON + "\">"
+    }
+
+    private static func normalizedCommentCountText(_ raw: String) -> String? {
+        var text = decodeHtmlEntities(raw).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        if isInlineCountText(text) { return text }
+        text = text
+            .replacingOccurrences(of: ",", with: "")
+            .replacingOccurrences(of: "，", with: "")
+            .replacingOccurrences(of: " ", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if isInlineCountText(text) { return text }
+        if text.allSatisfy({ $0.isNumber }) {
+            return text.count > 5 ? "99999+" : text
+        }
+        return nil
+    }
+
+    private static func isInlineCountText(_ text: String) -> Bool {
+        let nsText = text as NSString
+        return inlineCountTextRegex.firstMatch(in: text, range: NSRange(location: 0, length: nsText.length)) != nil
     }
 
     static func buildNormalizedImgTag(

@@ -1,0 +1,108 @@
+name: Build LegadoCoreEngine xcframework
+
+on:
+  push:
+    branches:
+      - build/engine-xcframework
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legado-core-engine-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-engine:
+    name: Build LegadoCoreEngine on macOS Intel
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Runner info and free disk space
+        run: |
+          set -eux
+          uname -a
+          sw_vers
+          xcodebuild -version
+          sysctl -n hw.ncpu hw.memsize
+          df -h /
+          ls -ld /Applications/Xcode*.app
+          # Remove non-default Xcode versions to free disk for the OpenJDK builds.
+          for app in \
+            /Applications/Xcode_26.0.1.app /Applications/Xcode_26.0.app \
+            /Applications/Xcode_26.1.1.app /Applications/Xcode_26.1.app \
+            /Applications/Xcode_26.2.app /Applications/Xcode_26.2.0.app \
+            /Applications/Xcode_26.3.app /Applications/Xcode_26.3.0.app \
+            /Applications/Xcode_26.4.1.app /Applications/Xcode_26.4.app \
+            /Applications/Xcode_26.5.app /Applications/Xcode_26.5.0.app; do
+            if [ -d "$app" ] && [ ! -L "$app" ]; then sudo rm -rf "$app" || true; fi
+          done
+          sudo rm -rf "$HOME/Library/Developer/Xcode/DerivedData" "$HOME/Library/Developer/CoreSimulator/Caches" || true
+          df -h /
+
+      - name: Link JDK 21 into project toolchain layout
+        run: |
+          set -eux
+          TOOL="$HOME/.local/legado-toolchain"
+          mkdir -p "$TOOL/jdk21/Contents"
+          rm -rf "$TOOL/jdk21/Contents/Home"
+          ln -s "$JAVA_HOME_21_X64" "$TOOL/jdk21/Contents/Home"
+          "$TOOL/jdk21/Contents/Home/bin/java" -version
+          "$TOOL/jdk21/Contents/Home/bin/jlink" --version
+
+      - name: Setup Legado toolchain
+        run: |
+          set -eux
+          bash OpenJdkMobile/scripts/setup_toolchain.sh
+
+      - name: Build macOS host JDK
+        run: |
+          set -eux
+          TOOL="$HOME/.local/legado-toolchain"
+          export PATH="$TOOL/tools/bin:$PATH"
+          cd "$TOOL/src/openjdk-mobile"
+          bash configure \
+            --with-conf-name=macosx-x86_64-server-release \
+            --with-boot-jdk="$TOOL/jdk26/Contents/Home" \
+            --disable-warnings-as-errors \
+            --enable-headless-only
+          make CONF=macosx-x86_64-server-release JOBS="$(sysctl -n hw.ncpu)" jdk-image
+          ls -la "$TOOL/src/openjdk-mobile/build/macosx-x86_64-server-release/jdk/bin/jmod" \
+                 "$TOOL/src/openjdk-mobile/build/macosx-x86_64-server-release/jdk/bin/jlink"
+          df -h /
+
+      - name: Build iOS OpenJDK Mobile static libraries
+        run: |
+          set -eux
+          bash OpenJdkMobile/scripts/build_openjdk_ios.sh all
+          df -h /
+
+      - name: Build LegadoCoreEngine.xcframework
+        run: |
+          set -eux
+          bash LegadoJvmEngine/scripts/build_xcframework.sh
+          ls -la LegadoJvmEngine/dist
+          du -sh LegadoJvmEngine/dist/LegadoCoreEngine.xcframework
+
+      - name: Package artifact
+        run: |
+          set -eux
+          cd LegadoJvmEngine/dist
+          ditto -c -k --keepParent LegadoCoreEngine.xcframework LegadoCoreEngine.xcframework.zip
+          shasum -a 256 LegadoCoreEngine.xcframework.zip > LegadoCoreEngine.xcframework.zip.sha256
+          ls -lh
+          cat LegadoCoreEngine.xcframework.zip.sha256
+
+      - name: Upload LegadoCoreEngine.xcframework
+        uses: actions/upload-artifact@v4
+        with:
+          name: LegadoCoreEngine-xcframework
+          path: |
+            LegadoJvmEngine/dist/LegadoCoreEngine.xcframework.zip
+            LegadoJvmEngine/dist/LegadoCoreEngine.xcframework.zip.sha256
+          retention-days: 7
+          compression-level: 0
